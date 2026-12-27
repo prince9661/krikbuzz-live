@@ -1,0 +1,108 @@
+import path from "node:path";
+import fs from "node:fs";
+import express, { type Express } from "express";
+import cors from "cors";
+import helmet from "helmet";
+import type { HealthResponse, ReadyResponse } from "@krikbuzz/shared";
+import type { Env } from "./config/env.js";
+import { requestIdMiddleware } from "./middleware/requestId.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { log } from "./utils/logger.js";
+
+export interface AppDeps {
+  env: Env;
+  checkMongo: () => Promise<boolean>;
+  checkRedis: () => Promise<boolean>;
+}
+
+export function createApp(deps: AppDeps): Express {
+  const app = express();
+  app.set("trust proxy", 1);
+
+  app.use(requestIdMiddleware);
+  app.use(
+    helmet({
+      contentSecurityPolicy: deps.env.NODE_ENV === "production" ? undefined : false,
+    }),
+  );
+
+  const allowedOrigins = deps.env.CORS_ORIGIN.split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+          callback(null, true);
+        } else {
+          callback(null, false);
+        }
+      },
+      credentials: true,
+    }),
+  );
+
+  app.use(express.json({ limit: "64kb" }));
+
+  app.use((req, res, next) => {
+    const start = Date.now();
+    res.on("finish", () => {
+      if (req.path === "/api/health") return;
+      log("info", "http_request", {
+        requestId: req.requestId,
+        method: req.method,
+        path: req.path,
+        status: res.statusCode,
+        durationMs: Date.now() - start,
+      });
+    });
+    next();
+  });
+
+  app.get("/api/health", (_req, res) => {
+    const body: HealthResponse = { status: "ok" };
+    res.status(200).json(body);
+  });
+
+  app.get("/api/ready", async (_req, res) => {
+    const [mongoOk, redisOk] = await Promise.all([
+      deps.checkMongo().catch(() => false),
+      deps.checkRedis().catch(() => false),
+    ]);
+    const ready = mongoOk && redisOk;
+    const body: ReadyResponse = {
+      status: ready ? "ready" : "not_ready",
+      checks: {
+        mongo: mongoOk ? "up" : "down",
+        redis: redisOk ? "up" : "down",
+      },
+    };
+    res.status(ready ? 200 : 503).json(body);
+  });
+
+  // Serve built client in production
+  const clientDist = path.resolve(process.cwd(), "../client/dist");
+  const fallbackClientDist = path.resolve(process.cwd(), "client/dist");
+  const staticDir = fs.existsSync(clientDist)
+    ? clientDist
+    : fs.existsSync(fallbackClientDist)
+      ? fallbackClientDist
+      : null;
+
+  if (deps.env.NODE_ENV === "production" && staticDir) {
+    app.use(express.static(staticDir));
+    app.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api") || req.path.startsWith("/ws")) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(staticDir, "index.html"));
+    });
+  }
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
