@@ -3,14 +3,18 @@ import fs from "node:fs";
 import express, { type Express } from "express";
 import cors from "cors";
 import helmet from "helmet";
+import type { Redis } from "ioredis";
 import type { HealthResponse, ReadyResponse } from "@krikbuzz/shared";
 import type { Env } from "./config/env.js";
+import type { LlmProvider } from "./ai/llmProvider.js";
 import { requestIdMiddleware } from "./middleware/requestId.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createMatchesRouter } from "./routes/matches.js";
 import { createPredictionsRouter } from "./routes/predictions.js";
+import { createChatRouter } from "./routes/chat.js";
 import type { SimulatorService } from "./services/simulatorService.js";
+import type { WsHub } from "./realtime/wsHub.js";
 import { log } from "./utils/logger.js";
 
 export interface AppDeps {
@@ -18,6 +22,9 @@ export interface AppDeps {
   checkMongo: () => Promise<boolean>;
   checkRedis: () => Promise<boolean>;
   simulator?: SimulatorService;
+  redis?: Redis;
+  llm?: LlmProvider | null;
+  wsHub?: WsHub;
 }
 
 export function createApp(deps: AppDeps): Express {
@@ -90,6 +97,17 @@ export function createApp(deps: AppDeps): Express {
   if (deps.simulator) {
     app.use("/api/matches", createMatchesRouter(deps.env, deps.simulator));
     app.use("/api/matches", createPredictionsRouter(deps.env, deps.simulator));
+  }
+  if (deps.redis) {
+    app.use(
+      "/api/matches",
+      createChatRouter({
+        env: deps.env,
+        redis: deps.redis,
+        llm: deps.llm ?? null,
+        wsHub: deps.wsHub,
+      }),
+    );
   }
 
   // Serve built client in production

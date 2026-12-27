@@ -12,6 +12,7 @@ import {
 } from "./services/predictionService.js";
 import { RedisLeaderLock } from "./realtime/leaderLock.js";
 import { WsHub } from "./realtime/wsHub.js";
+import { createLlmProvider } from "./ai/llmProvider.js";
 import { log } from "./utils/logger.js";
 
 async function main(): Promise<void> {
@@ -41,9 +42,17 @@ async function main(): Promise<void> {
   });
   await simulator.init();
 
+  const llm = createLlmProvider(env);
+  const server = http.createServer();
+  const wsHub = new WsHub(server, pubRedis, subRedis);
+  await wsHub.subscribeMatch("demo");
+
   const app = createApp({
     env,
     simulator,
+    redis,
+    llm,
+    wsHub,
     checkMongo: async () => {
       if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return false;
       await mongoose.connection.db.admin().ping();
@@ -54,10 +63,7 @@ async function main(): Promise<void> {
       return pong === "PONG";
     },
   });
-
-  const server = http.createServer(app);
-  const wsHub = new WsHub(server, pubRedis, subRedis);
-  await wsHub.subscribeMatch("demo");
+  server.on("request", app);
 
   simulator.setOnBall(async (ball, prevState, nextState) => {
     await wsHub.publishBall(ball);

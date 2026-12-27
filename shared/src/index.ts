@@ -272,6 +272,16 @@ export interface PredictionDTO {
   createdAt: string;
 }
 
+export const chatMessageSchema = z.object({
+  text: z
+    .string()
+    .trim()
+    .min(1, "Message cannot be empty")
+    .max(280, "Message must be at most 280 characters"),
+});
+
+export type ChatMessageInput = z.infer<typeof chatMessageSchema>;
+
 export type ServerWsMessage =
   | BallWsMessage
   | CommentaryWsMessage

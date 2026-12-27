@@ -6,15 +6,15 @@
 
 ## Phase 2 — Auth and Roles
 - Status: Complete
-- Verified: `User` model (`argon2`, unique lowercased `email`), `seedAdmin` from env, `POST /api/auth/signup` (always `fan`, 409 duplicate), `POST /api/auth/login` (401 identical message), JWT `requireAuth` & `requireRole` middleware. `npm test` (11/11 tests passing across workspaces).
+- Verified: `User` model (`argon2`, unique lowercased `email`), `seedAdmin` from env, `POST /api/auth/signup` (always `fan`, 409 duplicate), `POST /api/auth/login` (401 identical message), JWT `requireAuth` & `requireRole` middleware.
 
 ## Phase 3 — Data Model, Simulator, Scorecard, Balls API
 - Status: Complete
-- Verified: `Match` & `Ball` models (`{ matchId, seq }` unique index), pure `applyBall(state, ball)` T20 engine, seedable RNG, startup rebuild from stored balls, `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, `POST /api/matches/:id/simulate` (admin only, step/start/pause/reset). `npm test` (18/18 tests passing across workspaces).
+- Verified: `Match` & `Ball` models (`{ matchId, seq }` unique index), pure `applyBall(state, ball)` T20 engine, seedable RNG, startup rebuild from stored balls, `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, `POST /api/matches/:id/simulate` (admin only, step/start/pause/reset).
 
 ## Phase 4 — WebSocket Hub, Replay, Redis Fan-out, Leader Lock, Load Test
 - Status: Complete
-- Verified: `WsHub` 5-step gap-free replay, Redis pub/sub fan-out with seq-gap MongoDB backfill, `RedisLeaderLock` with renewal and takeover, heartbeat & slow-client drop, graceful shutdown, `scripts/loadtest.ts` (50 clients, 9 balls, 0 missed, 0 duplicates, p50=2ms, p95=2ms, max=3ms). `npm test` (21/21 tests passing across workspaces).
+- Verified: `WsHub` 5-step gap-free replay, Redis pub/sub fan-out with seq-gap MongoDB backfill, `RedisLeaderLock` with renewal and takeover, heartbeat & slow-client drop, graceful shutdown, `scripts/loadtest.ts` (50 clients, 9 balls, 0 missed, 0 duplicates, p50=2ms, p95=2ms, max=3ms).
 
 ## Phase 5 — Core Match UI
 - Status: Complete
@@ -22,4 +22,8 @@
 
 ## Phase 6 — Predictions and Leaderboard
 - Status: Complete
-- Verified: `Prediction` model (`{ userId, matchId, cycle, innings, over }` unique index), over-lock on first delivery, cycle-aware rollover, concurrent duplicate rejection (409), idempotent scoring (10/3/0), `GET /api/matches/:id/leaderboard`, `over_scored` & `leaderboard` WS events, Predict & Leaderboard UI tabs. `npm test` (25/25 tests passing across workspaces).
+- Verified: `Prediction` model (`{ userId, matchId, cycle, innings, over }` unique index), over-lock on first delivery, cycle-aware rollover, concurrent duplicate rejection (409), idempotent scoring (10/3/0), `GET /api/matches/:id/leaderboard`, `over_scored` & `leaderboard` WS events, Predict & Leaderboard UI tabs.
+
+## Phase 7 — Chat, Rate Limit, Moderation
+- Status: Complete
+- Verified: `ChatMessage` model, Redis sliding-window rate limit (5/10s -> 429 + `Retry-After`), 2-layer EN/HI/Hinglish + 1.5s LLM moderation (422 on abuse, never stored/broadcast, local fallback), `chat` WS broadcast, plain-text Chat UI tab. `npm test` (28/28 tests passing across workspaces).
