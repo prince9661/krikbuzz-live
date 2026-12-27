@@ -50,12 +50,25 @@ export async function seedAdmin(env: Env): Promise<void> {
     return;
   }
   const passwordHash = await argon2.hash(env.ADMIN_PASSWORD);
-  await UserModel.create({
-    email,
-    passwordHash,
-    name: "Match Admin",
-    role: "admin",
-  });
+  try {
+    await UserModel.create({
+      email,
+      passwordHash,
+      name: "Match Admin",
+      role: "admin",
+    });
+  } catch (err: unknown) {
+    if (
+      err &&
+      typeof err === "object" &&
+      "code" in err &&
+      (err as { code?: number }).code === 11000
+    ) {
+      await UserModel.updateOne({ email }, { $set: { role: "admin" } });
+      return;
+    }
+    throw err;
+  }
 }
 
 export async function signupUser(env: Env, input: SignupInput): Promise<AuthResponse> {

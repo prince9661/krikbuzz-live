@@ -58,16 +58,32 @@ export class SimulatorService {
 
     if (!match) {
       const initial = createInitialScorecard(this.matchId, 1, DEMO_TEAMS, lastSeq);
-      match = await MatchModel.create({
-        id: this.matchId,
-        title: `${DEMO_TEAMS[0].name} vs ${DEMO_TEAMS[1].name}`,
-        teams: DEMO_TEAMS,
-        cycle: 1,
-        status: "live",
-        scorecard: initial,
-      });
-      this.state = initial;
-      return initial;
+      try {
+        match = await MatchModel.create({
+          id: this.matchId,
+          title: `${DEMO_TEAMS[0].name} vs ${DEMO_TEAMS[1].name}`,
+          teams: DEMO_TEAMS,
+          cycle: 1,
+          status: "live",
+          scorecard: initial,
+        });
+        this.state = initial;
+        return initial;
+      } catch (err: unknown) {
+        if (
+          err &&
+          typeof err === "object" &&
+          "code" in err &&
+          (err as { code?: number }).code === 11000
+        ) {
+          match = await MatchModel.findOne({ id: this.matchId });
+        } else {
+          throw err;
+        }
+      }
+    }
+    if (!match) {
+      throw new Error("Failed to initialize demo match");
     }
 
     const cycle = match.cycle;
