@@ -4,6 +4,7 @@ import type { AuthResponse, LoginInput, SignupInput, UserRole } from "@krikbuzz/
 import type { Env } from "../config/env.js";
 import { UserModel, toPublicUser } from "../models/User.js";
 import { AppError } from "../utils/AppError.js";
+import { log } from "../utils/logger.js";
 
 export interface JwtPayload {
   sub: string;
@@ -101,7 +102,16 @@ export async function signupUser(env: Env, input: SignupInput): Promise<AuthResp
       "code" in err &&
       (err as { code?: number }).code === 11000
     ) {
-      throw new AppError(409, "EMAIL_EXISTS", "An account with this email already exists");
+      const mongoErr = err as { keyPattern?: Record<string, unknown>; message?: string };
+      const isEmailConflict =
+        Boolean(mongoErr.keyPattern?.email) ||
+        Boolean(mongoErr.message?.includes("email_1"));
+      if (isEmailConflict) {
+        throw new AppError(409, "EMAIL_EXISTS", "An account with this email already exists");
+      }
+      log("error", "Unexpected unique index conflict during signup", {
+        error: mongoErr.message ?? "E11000",
+      });
     }
     throw err;
   }
