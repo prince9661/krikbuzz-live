@@ -26,4 +26,8 @@
 
 ## Phase 7 — Chat, Rate Limit, Moderation
 - Status: Complete
-- Verified: `ChatMessage` model, Redis sliding-window rate limit (5/10s -> 429 + `Retry-After`), 2-layer EN/HI/Hinglish + 1.5s LLM moderation (422 on abuse, never stored/broadcast, local fallback), `chat` WS broadcast, plain-text Chat UI tab. `npm test` (28/28 tests passing across workspaces).
+- Verified: `ChatMessage` model, Redis sliding-window rate limit (5/10s -> 429 + `Retry-After`), 2-layer EN/HI/Hinglish + 1.5s LLM moderation (422 on abuse, never stored/broadcast, local fallback), `chat` WS broadcast, plain-text Chat UI tab.
+
+## Phase 8 — AI Features (Commentary, Ask, Innings Summary)
+- Status: Complete
+- Verified: `LlmProvider` (`gemini`, `groq`, `fake`), `CommentaryWorker` bounded batched queue + strict number/word/player/single-sentence validation, `POST /api/matches/:id/ask` intent classifier + DB templates + keyword fallback (25+ question & prompt-injection suite), `InningsSummary` 3 code-picked highlights, `AskTab` UI. `npm test` (32/32 tests passing across workspaces).

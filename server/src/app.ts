@@ -13,6 +13,7 @@ import { createAuthRouter } from "./routes/auth.js";
 import { createMatchesRouter } from "./routes/matches.js";
 import { createPredictionsRouter } from "./routes/predictions.js";
 import { createChatRouter } from "./routes/chat.js";
+import { createAskRouter } from "./routes/ask.js";
 import type { SimulatorService } from "./services/simulatorService.js";
 import type { WsHub } from "./realtime/wsHub.js";
 import { log } from "./utils/logger.js";
@@ -97,6 +98,7 @@ export function createApp(deps: AppDeps): Express {
   if (deps.simulator) {
     app.use("/api/matches", createMatchesRouter(deps.env, deps.simulator));
     app.use("/api/matches", createPredictionsRouter(deps.env, deps.simulator));
+    app.use("/api/matches", createAskRouter(deps.env, deps.llm ?? null));
   }
   if (deps.redis) {
     app.use(

@@ -11,6 +11,7 @@ import { AdminControls } from "../components/AdminControls";
 import { PredictTab } from "../components/PredictTab";
 import { LeaderboardTab } from "../components/LeaderboardTab";
 import { ChatTab } from "../components/ChatTab";
+import { AskTab } from "../components/AskTab";
 
 type TabId = "feed" | "predict" | "leaderboard" | "chat" | "ask";
 
@@ -148,11 +149,7 @@ export function MatchPage() {
               <ChatTab matchId={id} incomingMessage={stream.lastChatMsg} />
             )}
 
-            {activeTab === "ask" && (
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                Ask AI is coming in the next step.
-              </div>
-            )}
+            {activeTab === "ask" && <AskTab matchId={id} />}
           </main>
         </>
       )}

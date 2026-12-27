@@ -282,6 +282,45 @@ export const chatMessageSchema = z.object({
 
 export type ChatMessageInput = z.infer<typeof chatMessageSchema>;
 
+export const askQuestionSchema = z.object({
+  question: z
+    .string()
+    .trim()
+    .min(1, "Question cannot be empty")
+    .max(300, "Question must be at most 300 characters"),
+});
+
+export type AskQuestionInput = z.infer<typeof askQuestionSchema>;
+
+export const ASK_INTENTS = [
+  "score",
+  "run_rate",
+  "required_rate",
+  "target",
+  "top_scorer",
+  "player_runs",
+  "top_wicket_taker",
+  "bowler_figures",
+  "batter_strike_rate",
+  "fours_sixes",
+  "last_over",
+  "last_wicket",
+  "extras",
+  "partnership",
+  "result",
+  "unsupported",
+] as const;
+
+export type AskIntent = (typeof ASK_INTENTS)[number];
+
+export const askIntentClassificationSchema = z.object({
+  intent: z.enum(ASK_INTENTS),
+  playerName: z.string().max(80).optional(),
+  innings: z.union([z.literal(1), z.literal(2)]).optional(),
+});
+
+export type AskIntentClassification = z.infer<typeof askIntentClassificationSchema>;
+
 export type ServerWsMessage =
   | BallWsMessage
   | CommentaryWsMessage

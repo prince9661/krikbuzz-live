@@ -13,6 +13,8 @@ import {
 import { RedisLeaderLock } from "./realtime/leaderLock.js";
 import { WsHub } from "./realtime/wsHub.js";
 import { createLlmProvider } from "./ai/llmProvider.js";
+import { CommentaryWorker } from "./ai/commentaryWorker.js";
+import { generateInningsSummary } from "./ai/inningsSummaryService.js";
 import { log } from "./utils/logger.js";
 
 async function main(): Promise<void> {
@@ -65,8 +67,13 @@ async function main(): Promise<void> {
   });
   server.on("request", app);
 
+  const commentaryWorker = new CommentaryWorker(llm, wsHub);
+  commentaryWorker.start();
+
   simulator.setOnBall(async (ball, prevState, nextState) => {
     await wsHub.publishBall(ball);
+    commentaryWorker.enqueue(ball);
+
     if (didOverOrInningsEnd(ball, prevState, nextState)) {
       const { scoredCount, overRuns } = await scoreCompletedOver({
         matchId: ball.matchId,
@@ -91,6 +98,26 @@ async function main(): Promise<void> {
         });
       }
     }
+
+    if (ball.innings === 1 && prevState.currentInnings === 1 && nextState.currentInnings === 2) {
+      await generateInningsSummary({
+        matchId: ball.matchId,
+        cycle: ball.cycle,
+        innings: 1,
+        scorecard: nextState,
+        llm,
+        wsHub,
+      });
+    } else if (ball.innings === 2 && prevState.status !== "completed" && nextState.status === "completed") {
+      await generateInningsSummary({
+        matchId: ball.matchId,
+        cycle: ball.cycle,
+        innings: 2,
+        scorecard: nextState,
+        llm,
+        wsHub,
+      });
+    }
   });
   simulator.startLoop();
 
@@ -101,6 +128,7 @@ async function main(): Promise<void> {
   const shutdown = async (signal: string): Promise<void> => {
     log("info", "Shutting down", { signal, instanceId: env.INSTANCE_ID });
     simulator.stopLoop();
+    commentaryWorker.stop();
     await leaderLock.stop();
     await wsHub.close();
     server.close();
