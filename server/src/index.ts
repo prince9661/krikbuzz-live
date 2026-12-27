@@ -4,6 +4,7 @@ import { Redis } from "ioredis";
 import { parseEnv } from "./config/env.js";
 import { createApp } from "./app.js";
 import { seedAdmin } from "./services/authService.js";
+import { SimulatorService } from "./services/simulatorService.js";
 import { log } from "./utils/logger.js";
 
 async function main(): Promise<void> {
@@ -18,8 +19,13 @@ async function main(): Promise<void> {
   await redis.ping();
   log("info", "Connected to Redis", { instanceId: env.INSTANCE_ID });
 
+  const simulator = new SimulatorService({ intervalMs: env.SIM_INTERVAL_MS });
+  await simulator.init();
+  simulator.startLoop();
+
   const app = createApp({
     env,
+    simulator,
     checkMongo: async () => {
       if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return false;
       await mongoose.connection.db.admin().ping();
@@ -38,6 +44,7 @@ async function main(): Promise<void> {
 
   const shutdown = async (signal: string): Promise<void> => {
     log("info", "Shutting down", { signal, instanceId: env.INSTANCE_ID });
+    simulator.stopLoop();
     server.close();
     await redis.quit().catch(() => undefined);
     await mongoose.disconnect().catch(() => undefined);

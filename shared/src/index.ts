@@ -49,3 +49,134 @@ export interface AuthResponse {
   token: string;
   user: PublicUser;
 }
+
+// --- Cricket Domain Types ---
+
+export type ExtrasType = "none" | "wide" | "noball" | "bye" | "legbye";
+export type WicketType = "bowled" | "caught" | "lbw" | "runout" | "stumped";
+
+export interface BallExtras {
+  type: ExtrasType;
+  runs: number;
+}
+
+export interface BallWicket {
+  type: WicketType;
+  playerOut: string;
+  fielder: string | null;
+}
+
+export interface ScoreSnapshot {
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  overs: string;
+  runRate: number;
+  target: number | null;
+  requiredRate: number | null;
+}
+
+export interface BallDTO {
+  matchId: string;
+  seq: number;
+  cycle: number;
+  innings: 1 | 2;
+  over: number;
+  ballInOver: number;
+  striker: string;
+  nonStriker: string;
+  bowler: string;
+  runsBat: number;
+  extras: BallExtras;
+  wicket: BallWicket | null;
+  isLegal: boolean;
+  scoreAfter: ScoreSnapshot;
+  commentary: string;
+  createdAt: string;
+}
+
+export interface TeamInfo {
+  name: string;
+  shortName: string;
+  players: string[];
+}
+
+export interface BatterStats {
+  name: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  out: boolean;
+  dismissal: string | null;
+}
+
+export interface BowlerStats {
+  name: string;
+  legalBalls: number;
+  overs: string;
+  runsConceded: number;
+  wickets: number;
+  maidens: number;
+}
+
+export interface InningsState {
+  innings: 1 | 2;
+  battingTeam: string;
+  bowlingTeam: string;
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  overs: string;
+  runRate: number;
+  extras: {
+    wides: number;
+    noballs: number;
+    byes: number;
+    legbyes: number;
+    total: number;
+  };
+  striker: string;
+  nonStriker: string;
+  currentBowler: string;
+  lastOverBowler: string | null;
+  nextBatterIndex: number;
+  batters: Record<string, BatterStats>;
+  bowlers: Record<string, BowlerStats>;
+  currentOverRuns: number;
+  currentOverLegalBalls: number;
+  currentOverDeliveries: number;
+  currentPartnershipRuns: number;
+  currentPartnershipBalls: number;
+  lastWicket: string | null;
+}
+
+export interface MatchScorecard {
+  matchId: string;
+  cycle: number;
+  status: "live" | "paused" | "completed";
+  currentInnings: 1 | 2;
+  target: number | null;
+  requiredRate: number | null;
+  result: string | null;
+  innings1: InningsState;
+  innings2: InningsState | null;
+  lastSeq: number;
+}
+
+export interface MatchSummary {
+  id: string;
+  title: string;
+  teams: [TeamInfo, TeamInfo];
+  cycle: number;
+  status: "live" | "paused" | "completed";
+  scorecard: MatchScorecard;
+}
+
+export const simulateActionSchema = z
+  .object({
+    action: z.enum(["step", "start", "pause", "reset"]).default("step"),
+  })
+  .default({ action: "step" });
+
+export type SimulateActionInput = z.infer<typeof simulateActionSchema>;
