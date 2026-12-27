@@ -7,6 +7,7 @@ import type { HealthResponse, ReadyResponse } from "@krikbuzz/shared";
 import type { Env } from "./config/env.js";
 import { requestIdMiddleware } from "./middleware/requestId.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { createAuthRouter } from "./routes/auth.js";
 import { log } from "./utils/logger.js";
 
 export interface AppDeps {
@@ -80,6 +81,8 @@ export function createApp(deps: AppDeps): Express {
     };
     res.status(ready ? 200 : 503).json(body);
   });
+
+  app.use("/api/auth", createAuthRouter(deps.env));
 
   // Serve built client in production
   const clientDist = path.resolve(process.cwd(), "../client/dist");

@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { Redis } from "ioredis";
 import { parseEnv } from "./config/env.js";
 import { createApp } from "./app.js";
+import { seedAdmin } from "./services/authService.js";
 import { log } from "./utils/logger.js";
 
 async function main(): Promise<void> {
@@ -10,6 +11,8 @@ async function main(): Promise<void> {
 
   await mongoose.connect(env.MONGODB_URI);
   log("info", "Connected to MongoDB", { instanceId: env.INSTANCE_ID });
+  await seedAdmin(env);
+  log("info", "Admin user verified", { instanceId: env.INSTANCE_ID });
 
   const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 3 });
   await redis.ping();
