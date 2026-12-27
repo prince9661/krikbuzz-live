@@ -1,10 +1,37 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AuthProvider } from "./lib/auth";
+import { ThemeProvider } from "./lib/theme";
+import { MatchesPage } from "./pages/MatchesPage";
+import { MatchPage } from "./pages/MatchPage";
+import { LoginPage } from "./pages/LoginPage";
+import { SignupPage } from "./pages/SignupPage";
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 2000,
+    },
+  },
+});
+
 export function App() {
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-      <div className="text-center space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Krikbuzz Live</h1>
-        <p className="text-sm text-slate-400">Real-time Cricket Match Centre</p>
-      </div>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route path="/" element={<MatchesPage />} />
+              <Route path="/matches/:id" element={<MatchPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/signup" element={<SignupPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }

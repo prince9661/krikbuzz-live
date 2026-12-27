@@ -15,3 +15,7 @@
 ## Phase 4 — WebSocket Hub, Replay, Redis Fan-out, Leader Lock, Load Test
 - Status: Complete
 - Verified: `WsHub` 5-step gap-free replay, Redis pub/sub fan-out with seq-gap MongoDB backfill, `RedisLeaderLock` with renewal and takeover, heartbeat & slow-client drop, graceful shutdown, `scripts/loadtest.ts` (50 clients, 9 balls, 0 missed, 0 duplicates, p50=2ms, p95=2ms, max=3ms). `npm test` (21/21 tests passing across workspaces).
+
+## Phase 5 — Core Match UI
+- Status: Complete
+- Verified: Responsive mobile-first UI (320px+), light/dark themes, sticky scoreboard, capped ball feed, `useMatchStream` with exponential backoff + jitter, `since=<lastSeq>` reconnect, REST gap backfill, visibility/online resync, `Live`/`Reconnecting`/`Offline` badge, Match list, Login/Signup, AdminControls, `aria-live` polite announcements. `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` all pass.
