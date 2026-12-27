@@ -18,4 +18,8 @@
 
 ## Phase 5 — Core Match UI
 - Status: Complete
-- Verified: Responsive mobile-first UI (320px+), light/dark themes, sticky scoreboard, capped ball feed, `useMatchStream` with exponential backoff + jitter, `since=<lastSeq>` reconnect, REST gap backfill, visibility/online resync, `Live`/`Reconnecting`/`Offline` badge, Match list, Login/Signup, AdminControls, `aria-live` polite announcements. `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` all pass.
+- Verified: Responsive mobile-first UI (320px+), light/dark themes, sticky scoreboard, capped ball feed, `useMatchStream` with exponential backoff + jitter, `since=<lastSeq>` reconnect, REST gap backfill, visibility/online resync, `Live`/`Reconnecting`/`Offline` badge, Match list, Login/Signup, AdminControls, `aria-live` polite announcements.
+
+## Phase 6 — Predictions and Leaderboard
+- Status: Complete
+- Verified: `Prediction` model (`{ userId, matchId, cycle, innings, over }` unique index), over-lock on first delivery, cycle-aware rollover, concurrent duplicate rejection (409), idempotent scoring (10/3/0), `GET /api/matches/:id/leaderboard`, `over_scored` & `leaderboard` WS events, Predict & Leaderboard UI tabs. `npm test` (25/25 tests passing across workspaces).

@@ -9,6 +9,7 @@ import { requestIdMiddleware } from "./middleware/requestId.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createMatchesRouter } from "./routes/matches.js";
+import { createPredictionsRouter } from "./routes/predictions.js";
 import type { SimulatorService } from "./services/simulatorService.js";
 import { log } from "./utils/logger.js";
 
@@ -88,6 +89,7 @@ export function createApp(deps: AppDeps): Express {
   app.use("/api/auth", createAuthRouter(deps.env));
   if (deps.simulator) {
     app.use("/api/matches", createMatchesRouter(deps.env, deps.simulator));
+    app.use("/api/matches", createPredictionsRouter(deps.env, deps.simulator));
   }
 
   // Serve built client in production

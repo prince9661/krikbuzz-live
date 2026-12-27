@@ -8,6 +8,8 @@ import { Navbar } from "../components/Navbar";
 import { Scoreboard } from "../components/Scoreboard";
 import { BallFeed } from "../components/BallFeed";
 import { AdminControls } from "../components/AdminControls";
+import { PredictTab } from "../components/PredictTab";
+import { LeaderboardTab } from "../components/LeaderboardTab";
 
 type TabId = "feed" | "predict" | "leaderboard" | "chat" | "ask";
 
@@ -135,9 +137,15 @@ export function MatchPage() {
               />
             )}
 
-            {activeTab !== "feed" && (
+            {activeTab === "predict" && <PredictTab match={match} />}
+
+            {activeTab === "leaderboard" && (
+              <LeaderboardTab matchId={id} liveLeaderboard={stream.leaderboardUpdate} />
+            )}
+
+            {(activeTab === "chat" || activeTab === "ask") && (
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                Select Live Feed to follow deliveries in real time.
+                Select Live Feed, Predict, or Leaderboard to interact with the match.
               </div>
             )}
           </main>

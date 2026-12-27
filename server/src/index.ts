@@ -5,6 +5,11 @@ import { parseEnv } from "./config/env.js";
 import { createApp } from "./app.js";
 import { seedAdmin } from "./services/authService.js";
 import { SimulatorService } from "./services/simulatorService.js";
+import {
+  didOverOrInningsEnd,
+  getLeaderboard,
+  scoreCompletedOver,
+} from "./services/predictionService.js";
 import { RedisLeaderLock } from "./realtime/leaderLock.js";
 import { WsHub } from "./realtime/wsHub.js";
 import { log } from "./utils/logger.js";
@@ -54,8 +59,32 @@ async function main(): Promise<void> {
   const wsHub = new WsHub(server, pubRedis, subRedis);
   await wsHub.subscribeMatch("demo");
 
-  simulator.setOnBall(async (ball) => {
+  simulator.setOnBall(async (ball, prevState, nextState) => {
     await wsHub.publishBall(ball);
+    if (didOverOrInningsEnd(ball, prevState, nextState)) {
+      const { scoredCount, overRuns } = await scoreCompletedOver({
+        matchId: ball.matchId,
+        cycle: ball.cycle,
+        innings: ball.innings,
+        over: ball.over,
+      });
+      await wsHub.publishEvent(ball.matchId, {
+        type: "over_scored",
+        matchId: ball.matchId,
+        cycle: ball.cycle,
+        innings: ball.innings,
+        over: ball.over,
+        runs: overRuns,
+      });
+      if (scoredCount > 0) {
+        const leaderboard = await getLeaderboard(ball.matchId);
+        await wsHub.publishEvent(ball.matchId, {
+          type: "leaderboard",
+          matchId: ball.matchId,
+          leaderboard,
+        });
+      }
+    }
   });
   simulator.startLoop();
 

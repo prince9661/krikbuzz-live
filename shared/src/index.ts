@@ -249,6 +249,29 @@ export interface PresenceWsMessage {
   viewers: number;
 }
 
+export type PredictionBucket = "0-5" | "6-10" | "11+";
+
+export const predictionSchema = z.object({
+  innings: z.union([z.literal(1), z.literal(2)]),
+  over: z.number().int().min(1).max(20),
+  bucket: z.enum(["0-5", "6-10", "11+"]),
+});
+
+export type PredictionInput = z.infer<typeof predictionSchema>;
+
+export interface PredictionDTO {
+  id: string;
+  userId: string;
+  matchId: string;
+  cycle: number;
+  innings: 1 | 2;
+  over: number;
+  bucket: PredictionBucket;
+  points: number | null;
+  scoredAt: string | null;
+  createdAt: string;
+}
+
 export type ServerWsMessage =
   | BallWsMessage
   | CommentaryWsMessage
