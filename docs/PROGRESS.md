@@ -11,3 +11,7 @@
 ## Phase 3 — Data Model, Simulator, Scorecard, Balls API
 - Status: Complete
 - Verified: `Match` & `Ball` models (`{ matchId, seq }` unique index), pure `applyBall(state, ball)` T20 engine, seedable RNG, startup rebuild from stored balls, `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, `POST /api/matches/:id/simulate` (admin only, step/start/pause/reset). `npm test` (18/18 tests passing across workspaces).
+
+## Phase 4 — WebSocket Hub, Replay, Redis Fan-out, Leader Lock, Load Test
+- Status: Complete
+- Verified: `WsHub` 5-step gap-free replay, Redis pub/sub fan-out with seq-gap MongoDB backfill, `RedisLeaderLock` with renewal and takeover, heartbeat & slow-client drop, graceful shutdown, `scripts/loadtest.ts` (50 clients, 9 balls, 0 missed, 0 duplicates, p50=2ms, p95=2ms, max=3ms). `npm test` (21/21 tests passing across workspaces).

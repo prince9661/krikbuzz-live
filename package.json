@@ -12,7 +12,8 @@
     "build": "npm run build -w shared && npm run build -w server && npm run build -w client",
     "lint": "eslint .",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client",
-    "test": "npm test -w shared && npm test -w server && npm test -w client"
+    "test": "npm test -w shared && npm test -w server && npm test -w client",
+    "loadtest": "npx tsx scripts/loadtest.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",

@@ -180,3 +180,81 @@ export const simulateActionSchema = z
   .default({ action: "step" });
 
 export type SimulateActionInput = z.infer<typeof simulateActionSchema>;
+
+// --- WebSocket Message Types ---
+
+export interface BallWsMessage extends BallDTO {
+  type: "ball";
+  serverTs: number;
+}
+
+export interface CommentaryWsMessage {
+  type: "commentary";
+  matchId: string;
+  ballSeq: number;
+  commentary: string;
+}
+
+export interface ChatMessageDTO {
+  id: string;
+  matchId: string;
+  userId: string;
+  name: string;
+  text: string;
+  createdAt: string;
+}
+
+export interface ChatWsMessage {
+  type: "chat";
+  matchId: string;
+  message: ChatMessageDTO;
+}
+
+export interface OverScoredWsMessage {
+  type: "over_scored";
+  matchId: string;
+  cycle: number;
+  innings: 1 | 2;
+  over: number;
+  runs: number;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  name: string;
+  points: number;
+  correct: number;
+  total: number;
+}
+
+export interface LeaderboardWsMessage {
+  type: "leaderboard";
+  matchId: string;
+  leaderboard: LeaderboardEntry[];
+}
+
+export interface InningsSummaryWsMessage {
+  type: "innings_summary";
+  matchId: string;
+  cycle: number;
+  innings: 1 | 2;
+  summary: string;
+  highlights: string[];
+}
+
+export interface PresenceWsMessage {
+  type: "presence";
+  matchId: string;
+  viewers: number;
+}
+
+export type ServerWsMessage =
+  | BallWsMessage
+  | CommentaryWsMessage
+  | ChatWsMessage
+  | OverScoredWsMessage
+  | LeaderboardWsMessage
+  | InningsSummaryWsMessage
+  | PresenceWsMessage;
+
