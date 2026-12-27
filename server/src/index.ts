@@ -39,9 +39,30 @@ async function main(): Promise<void> {
   await seedAdmin(env);
   log("info", "Admin user verified", { instanceId: env.INSTANCE_ID });
 
-  const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 3 });
-  const pubRedis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: 3 });
-  const subRedis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
+  const redisUrl =
+    env.REDIS_URL.includes("upstash.io") && env.REDIS_URL.startsWith("redis://")
+      ? env.REDIS_URL.replace(/^redis:\/\//, "rediss://")
+      : env.REDIS_URL;
+
+  const redisOpts = {
+    maxRetriesPerRequest: null as null,
+    connectTimeout: 10_000,
+    ...(redisUrl.startsWith("rediss://") ? { tls: {} } : {}),
+  };
+
+  const redis = new Redis(redisUrl, redisOpts);
+  const pubRedis = new Redis(redisUrl, redisOpts);
+  const subRedis = new Redis(redisUrl, redisOpts);
+
+  for (const [label, client] of [
+    ["redis", redis],
+    ["pubRedis", pubRedis],
+    ["subRedis", subRedis],
+  ] as const) {
+    client.on("error", (err) => {
+      log("warn", "Redis client error", { client: label, error: err.message });
+    });
+  }
 
   await Promise.all([redis.ping(), pubRedis.ping(), subRedis.ping()]);
   log("info", "Connected to Redis", { instanceId: env.INSTANCE_ID });
