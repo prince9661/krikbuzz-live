@@ -8,6 +8,8 @@ import type { HealthResponse, ReadyResponse } from "@krikbuzz/shared";
 import type { Env } from "./config/env.js";
 import type { LlmProvider } from "./ai/llmProvider.js";
 import { requestIdMiddleware } from "./middleware/requestId.js";
+import { mongoSanitizeMiddleware } from "./middleware/sanitize.js";
+import { createEndpointRateLimiter } from "./middleware/rateLimiters.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { createAuthRouter } from "./routes/auth.js";
 import { createMatchesRouter } from "./routes/matches.js";
@@ -35,7 +37,17 @@ export function createApp(deps: AppDeps): Express {
   app.use(requestIdMiddleware);
   app.use(
     helmet({
-      contentSecurityPolicy: deps.env.NODE_ENV === "production" ? undefined : false,
+      contentSecurityPolicy:
+        deps.env.NODE_ENV === "production"
+          ? {
+              directives: {
+                defaultSrc: ["'self'"],
+                connectSrc: ["'self'", "ws:", "wss:", "http:", "https:"],
+                imgSrc: ["'self'", "data:"],
+                styleSrc: ["'self'", "'unsafe-inline'"],
+              },
+            }
+          : false,
     }),
   );
 
@@ -57,6 +69,7 @@ export function createApp(deps: AppDeps): Express {
   );
 
   app.use(express.json({ limit: "64kb" }));
+  app.use(mongoSanitizeMiddleware);
 
   app.use((req, res, next) => {
     const start = Date.now();
@@ -94,11 +107,24 @@ export function createApp(deps: AppDeps): Express {
     res.status(ready ? 200 : 503).json(body);
   });
 
-  app.use("/api/auth", createAuthRouter(deps.env));
+  const authLimiter = createEndpointRateLimiter({
+    redis: deps.redis,
+    prefix: "auth",
+    limit: 60,
+    windowMs: 60_000,
+  });
+  const askLimiter = createEndpointRateLimiter({
+    redis: deps.redis,
+    prefix: "ask",
+    limit: 40,
+    windowMs: 60_000,
+  });
+
+  app.use("/api/auth", authLimiter, createAuthRouter(deps.env));
   if (deps.simulator) {
     app.use("/api/matches", createMatchesRouter(deps.env, deps.simulator));
     app.use("/api/matches", createPredictionsRouter(deps.env, deps.simulator));
-    app.use("/api/matches", createAskRouter(deps.env, deps.llm ?? null));
+    app.use("/api/matches", askLimiter, createAskRouter(deps.env, deps.llm ?? null));
   }
   if (deps.redis) {
     app.use(

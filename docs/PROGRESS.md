@@ -30,4 +30,8 @@
 
 ## Phase 8 — AI Features (Commentary, Ask, Innings Summary)
 - Status: Complete
-- Verified: `LlmProvider` (`gemini`, `groq`, `fake`), `CommentaryWorker` bounded batched queue + strict number/word/player/single-sentence validation, `POST /api/matches/:id/ask` intent classifier + DB templates + keyword fallback (25+ question & prompt-injection suite), `InningsSummary` 3 code-picked highlights, `AskTab` UI. `npm test` (32/32 tests passing across workspaces).
+- Verified: `LlmProvider` (`gemini`, `groq`, `fake`), `CommentaryWorker` bounded batched queue + strict number/word/player/single-sentence validation, `POST /api/matches/:id/ask` intent classifier + DB templates + keyword fallback (25+ question & prompt-injection suite), `InningsSummary` 3 code-picked highlights, `AskTab` UI.
+
+## Phase 9 — UX, Accessibility, Security Hardening, E2E & Docs
+- Status: Complete
+- Verified: Mongo operator injection sanitization, auth/ask rate limiters, Helmet CSP + CORS allow-list, Playwright mobile (`375x812`) E2E (`e2e/match.spec.ts`), `README.md` with architecture diagram & rollback steps, `docs/WALKTHROUGH.md`. `npm test` (35/35 tests passing across workspaces) + Playwright E2E passing.

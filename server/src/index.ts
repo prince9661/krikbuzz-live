@@ -15,12 +15,26 @@ import { WsHub } from "./realtime/wsHub.js";
 import { createLlmProvider } from "./ai/llmProvider.js";
 import { CommentaryWorker } from "./ai/commentaryWorker.js";
 import { generateInningsSummary } from "./ai/inningsSummaryService.js";
+import { UserModel } from "./models/User.js";
+import { MatchModel } from "./models/Match.js";
+import { BallModel } from "./models/Ball.js";
+import { PredictionModel } from "./models/Prediction.js";
+import { ChatMessageModel } from "./models/ChatMessage.js";
+import { InningsSummaryModel } from "./models/InningsSummary.js";
 import { log } from "./utils/logger.js";
 
 async function main(): Promise<void> {
   const env = parseEnv();
 
   await mongoose.connect(env.MONGODB_URI);
+  await Promise.all([
+    UserModel.init(),
+    MatchModel.init(),
+    BallModel.init(),
+    PredictionModel.init(),
+    ChatMessageModel.init(),
+    InningsSummaryModel.init(),
+  ]);
   log("info", "Connected to MongoDB", { instanceId: env.INSTANCE_ID });
   await seedAdmin(env);
   log("info", "Admin user verified", { instanceId: env.INSTANCE_ID });

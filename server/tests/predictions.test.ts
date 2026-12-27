@@ -40,6 +40,7 @@ describe("Predictions & Leaderboard", () => {
 
   beforeAll(async () => {
     await mongoose.connect(testEnv.MONGODB_URI);
+    await PredictionModel.init();
   });
 
   afterAll(async () => {
